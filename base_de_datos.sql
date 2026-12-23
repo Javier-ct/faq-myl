@@ -1,0 +1,49 @@
+-- Para un proyecto NUEVO de Supabase. Ejecutar completo, una vez.
+create table cartas (
+  id bigint generated always as identity primary key,
+  nombre text not null,
+  tipo text not null,
+  edicion text not null default '',
+  habilidad text not null default '',
+  imagen text not null default '',
+  creada timestamptz not null default now()
+);
+create table interacciones (
+  id bigint generated always as identity primary key,
+  carta_a bigint not null references cartas on delete cascade,
+  carta_b bigint not null references cartas on delete cascade,
+  pregunta text not null,
+  respuesta text not null default '' check (respuesta in ('', 'Sí', 'No', 'Depende')),
+  explicacion text not null,
+  fecha_resolucion date not null,
+  fuente text not null default '',
+  check (carta_a <> carta_b)
+);
+create table autorizados (
+  user_id uuid primary key references auth.users on delete cascade,
+  superusuario boolean not null default false
+);
+
+alter table cartas enable row level security;
+alter table interacciones enable row level security;
+alter table autorizados enable row level security;
+
+grant select on cartas, interacciones to anon, authenticated;
+grant insert, update, delete on cartas, interacciones to authenticated;
+grant select on autorizados to authenticated;
+grant select, insert, update, delete on autorizados to service_role;
+
+create policy "leer" on cartas for select using (true);
+create policy "leer" on interacciones for select using (true);
+create policy "ver mi permiso" on autorizados for select to authenticated using (user_id = auth.uid());
+create policy "autorizados" on cartas for all to authenticated
+  using (exists (select 1 from autorizados where user_id = auth.uid()))
+  with check (exists (select 1 from autorizados where user_id = auth.uid()));
+create policy "autorizados" on interacciones for all to authenticated
+  using (exists (select 1 from autorizados where user_id = auth.uid()))
+  with check (exists (select 1 from autorizados where user_id = auth.uid()));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('cartas', 'cartas', true, 2097152, array['image/jpeg','image/png','image/webp']);
+create policy "subir imagenes autorizados" on storage.objects for insert to authenticated
+  with check (bucket_id = 'cartas' and exists (select 1 from public.autorizados where user_id = auth.uid()));

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agregar interacción</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Agregar interacción</h1><a href="index.html">Volver al inicio</a> | <a href="agregar.html">Agregar carta</a></header>
+<p id="estado" role="status"></p>
+<form hidden id="f">
+  <label>Carta<select name="a" required></select></label>
+  <label>Interactúa con<select name="b" required></select></label>
+  <input name="pregunta" placeholder="Pregunta" required>
+  <label>Respuesta<select name="respuesta"><option>Sí</option><option>No</option><option>Depende</option></select></label>
+  <textarea name="explicacion" rows="4" placeholder="Explica por qué" required></textarea>
+  <label>Fecha de la resolución<input name="fecha" type="date" required></label>
+  <button class="principal">Guardar interacción</button>
+</form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const decir = t => { $("estado").textContent = t; scrollTo(0, 0); };
+const f = document.querySelector("form");
+// La base vuelve a comprobar el permiso al guardar
+async function autorizado() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) {
+    const { data } = await db.from("autorizados").select("user_id").eq("user_id", session.user.id);
+    if (data?.length) return true;
+  }
+  $("estado").innerHTML = 'Necesitas una cuenta autorizada. <a href="cuenta.html">Iniciar sesión</a>';
+  return false;
+}
+autorizado().then(async ok => {
+  if (!ok) return;
+  const { data, error } = await db.from("cartas").select("id, nombre").order("nombre");
+  if (error) return decir(error.message);
+  for (const select of [f.elements.a, f.elements.b]) {
+    select.add(new Option("Elige una carta", ""));
+    data.forEach(c => select.add(new Option(c.nombre, c.id)));
+  }
+  f.hidden = false;
+});
+f.onsubmit = async e => {
+  e.preventDefault();
+  const { a, b, fecha, ...resto } = Object.fromEntries(new FormData(f));
+  if (a === b) return decir("Elige dos cartas distintas.");
+  const { error } = await db.from("interacciones").insert({ ...resto, carta_a: a, carta_b: b, fecha_resolucion: fecha });
+  if (error) return decir("No se guardó: " + error.message);
+  f.reset();
+  decir("Interacción guardada.");
+};
+</script>
+</body>
+</html>

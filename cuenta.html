@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Mi cuenta</h1><a href="index.html">Volver al inicio</a> | <a href="usuarios.html">Usuarios</a></header>
+<p id="estado" role="status"></p>
+<form id="entrar">
+  <input name="email" type="email" placeholder="Correo" autocomplete="username" required>
+  <input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+  <button class="principal">Entrar</button>
+  <button type="button" id="olvide">Olvidé mi contraseña</button>
+</form>
+<form id="cambiar" hidden>
+  <h2>Cambiar contraseña</h2>
+  <input name="actual" type="password" placeholder="Contraseña actual" autocomplete="current-password" required>
+  <input name="nueva" type="password" placeholder="Nueva contraseña (mínimo 12)" autocomplete="new-password" minlength="12" required>
+  <input name="repetir" type="password" placeholder="Repite la nueva" autocomplete="new-password" minlength="12" required>
+  <button class="principal">Guardar contraseña</button>
+</form>
+<button id="salir" hidden>Cerrar sesión</button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const decir = t => $("estado").textContent = t;
+let correo = "", recuperando = false;
+
+$("entrar").onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+  if (error) return decir("No se pudo entrar. Revisa el correo y la contraseña.");
+  e.target.reset();
+  decir("");
+};
+
+$("olvide").onclick = async () => {
+  const campo = $("entrar").elements.email;
+  if (!campo.value || !campo.checkValidity()) return decir("Escribe tu correo y presiona el botón otra vez.");
+  const { error } = await db.auth.resetPasswordForEmail(campo.value, { redirectTo: location.origin + location.pathname });
+  decir(error ? "No se pudo enviar el correo. Intenta más tarde." : "Si el correo tiene cuenta, recibirás un enlace.");
+};
+
+$("cambiar").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  const { actual, nueva, repetir } = Object.fromEntries(new FormData(f));
+  if (nueva !== repetir) return decir("Las contraseñas nuevas no coinciden.");
+  if (!recuperando) {
+    const { error } = await db.auth.signInWithPassword({ email: correo, password: actual });
+    if (error) return decir("La contraseña actual no es correcta.");
+  }
+  const { error } = await db.auth.updateUser({ password: nueva });
+  if (error) return decir("No se pudo cambiar: " + error.message);
+  await db.auth.signOut({ scope: "others" });
+  recuperando = false;
+  f.elements.actual.hidden = false;
+  f.elements.actual.required = true;
+  f.reset();
+  decir("Contraseña cambiada. Se cerraron las otras sesiones.");
+};
+
+$("salir").onclick = () => db.auth.signOut();
+
+db.auth.onAuthStateChange((evento, sesion) => {
+  correo = sesion?.user.email ?? "";
+  if (evento === "PASSWORD_RECOVERY") {
+    recuperando = true;
+    $("cambiar").elements.actual.hidden = true;
+    $("cambiar").elements.actual.required = false;
+    decir("Escribe tu nueva contraseña.");
+  }
+  $("entrar").hidden = !!sesion;
+  $("cambiar").hidden = $("salir").hidden = !sesion;
+});
+</script>
+</body>
+</html>

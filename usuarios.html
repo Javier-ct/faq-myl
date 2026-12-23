@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuarios</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Usuarios</h1><a href="index.html">Volver al inicio</a> | <a href="cuenta.html">Mi cuenta</a></header>
+<p id="estado" role="status">Cargando…</p>
+<div id="panel" hidden>
+  <form id="crear">
+    <h2>Registrar usuario</h2>
+    <input name="email" type="email" placeholder="Correo" required>
+    <input name="password" type="password" placeholder="Contraseña temporal (mínimo 12)" autocomplete="new-password" minlength="12" required>
+    <button class="principal">Registrar</button>
+  </form>
+  <h2>Usuarios registrados</h2>
+  <div id="lista"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+async function pedir(body) {
+  const { data, error } = await db.functions.invoke("usuarios", { body });
+  if (error) {
+    $("estado").textContent = "No se pudo. Entra en Mi cuenta como superusuario y revisa los datos.";
+    return false;
+  }
+  $("estado").textContent = "";
+  $("panel").hidden = false;
+  $("lista").replaceChildren(...data.usuarios.map(u => {
+    const fila = document.createElement("p");
+    fila.append(u.email + " (" + (u.superusuario ? "superusuario" : u.autorizado ? "autorizado" : "sin permiso") + ") ");
+    if (!u.superusuario) {
+      const b = document.createElement("button");
+      b.textContent = u.autorizado ? "Quitar permiso" : "Dar permiso";
+      b.onclick = () => pedir({ accion: u.autorizado ? "quitar" : "dar", id: u.id });
+      fila.append(b);
+    }
+    return fila;
+  }));
+  return true;
+}
+
+$("crear").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (await pedir({ accion: "crear", ...Object.fromEntries(new FormData(f)) })) {
+    f.reset();
+    $("estado").textContent = "Usuario registrado. Ahora puedes darle permiso.";
+  }
+};
+pedir({ accion: "listar" });
+</script>
+</body>
+</html>

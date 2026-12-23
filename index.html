@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup FAQ Mitos y Leyendas</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Mitos y Leyendas</h1><a href="agregar.html">Agregar carta</a> | <a href="interaccion.html">Agregar interacción</a> | <a href="cuenta.html">Mi cuenta</a></header>
+<input id="buscar" type="search" placeholder="Busca una carta por su nombre">
+<h2 id="titulo">Últimas cartas</h2>
+<div id="resultados"></div>
+<article id="ficha" hidden>
+  <button id="cerrar">✕ Cerrar</button>
+  <div class="ficha">
+    <img id="imagenFicha" alt="">
+    <div><h2 id="nombre"></h2><small id="datos"></small><p id="habilidad"></p></div>
+  </div>
+  <h3>Interacciones</h3>
+  <div id="interacciones"></div>
+</article>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let cartas = [], interacciones = [];
+function crear(etiqueta, texto = "") {
+  const e = document.createElement(etiqueta);
+  e.textContent = texto;
+  return e;
+}
+const limpiar = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function buscar() {
+  const q = limpiar($("buscar").value.trim());
+  $("resultados").replaceChildren(...cartas.filter(c => limpiar(c.nombre).includes(q)).slice(0, q ? 30 : 8).map(c => {
+    const boton = crear("button");
+    boton.className = "carta";
+    if (c.imagen) {
+      const img = crear("img");
+      img.src = c.imagen;
+      img.alt = c.nombre;
+      boton.append(img);
+    } else boton.append(crear("b", c.nombre), crear("span", c.tipo));
+    boton.onclick = () => { ver(c); $("ficha").scrollIntoView(); };
+    return boton;
+  }));
+}
+function ver(c) {
+  $("ficha").hidden = false;
+  $("imagenFicha").hidden = !c.imagen;
+  $("imagenFicha").src = c.imagen;
+  $("imagenFicha").alt = c.nombre;
+  $("nombre").textContent = c.nombre;
+  $("datos").textContent = c.tipo + " " + c.edicion;
+  $("habilidad").textContent = c.habilidad;
+  const suyas = interacciones.filter(i => i.a === c.id || i.b === c.id);
+  $("interacciones").replaceChildren(...suyas.map(i => {
+    const otra = cartas.find(x => x.id === (i.a === c.id ? i.b : i.a));
+    const d = crear("details");
+    d.className = "fallo";
+    const texto = crear("p");
+    texto.append(crear("strong", i.respuesta ? i.respuesta + ". " : ""), i.explicacion);
+    const ir = crear("button", "Ver " + otra.nombre);
+    ir.onclick = () => ver(otra);
+    d.append(crear("summary", "Con " + otra.nombre + ": " + i.pregunta), texto);
+    if (i.fecha) d.append(crear("p", "Fecha de la resolución: " + i.fecha.split("-").reverse().join("/")));
+    if (i.fuente) d.append(crear("p", "Fuente: " + i.fuente));
+    d.append(ir);
+    return d;
+  }));
+  if (!suyas.length) $("interacciones").textContent = "Todavía no hay interacciones.";
+}
+$("cerrar").onclick = () => $("ficha").hidden = true;
+$("buscar").oninput = () => { $("titulo").textContent = $("buscar").value ? "Resultados" : "Últimas cartas"; buscar(); };
+async function cargar() {
+  const c = await db.from("cartas").select().order("creada", { ascending: false });
+  const i = await db.from("interacciones").select("a:carta_a, b:carta_b, pregunta, respuesta, explicacion, fecha:fecha_resolucion, fuente");
+  if (c.error || i.error) return $("resultados").textContent = "No se pudieron cargar las cartas. Intenta más tarde.";
+  cartas = c.data;
+  interacciones = i.data;
+  buscar();
+}
+cargar();
+</script>
+</body>
+</html>
