@@ -23,16 +23,23 @@ function aviso(texto) {
 const sesion = (async () => {
   const { data: { session } } = await db.auth.getSession();
   if (!session) return {};
-  const { data } = await db.from("autorizados").select("superusuario").eq("user_id", session.user.id).maybeSingle();
-  return { user: session.user, autorizado: !!data, superusuario: !!data?.superusuario };
+  const { data } = await db.from("autorizados").select("superusuario, permisos").eq("user_id", session.user.id).maybeSingle();
+  const superusuario = !!data?.superusuario;
+  return { user: session.user, superusuario, puede: p => superusuario || !!data?.permisos.includes(p) };
 })();
 sesion.then(s => {
   const barra = crear("nav");
   barra.id = "barra";
   barra.append(enlace("Inicio", "index.html"));
-  if (s.autorizado) barra.append(enlace("+ Carta", "agregar.html"), enlace("+ Interacción", "interaccion.html"), enlace("+ Nota", "nota.html"));
+  for (const [tabla, texto, href] of [["cartas", "+ Carta", "agregar.html"], ["interacciones", "+ Interacción", "interaccion.html"], ["notas", "+ Nota", "nota.html"]])
+    if (s.puede?.(tabla + ":agregar")) barra.append(enlace(texto, href));
   if (s.superusuario) barra.append(enlace("Usuarios", "usuarios.html"));
   barra.append(enlace(s.user ? "👤 " + s.user.email : "Ingresar", "cuenta.html"));
+  if (s.user) {
+    const salir = crear("button", "Cerrar sesión");
+    salir.onclick = async () => { await db.auth.signOut(); location.href = "index.html"; };
+    barra.append(salir);
+  }
   document.body.prepend(barra);
   const pendiente = sessionStorage.getItem("aviso");
   if (pendiente) { sessionStorage.removeItem("aviso"); aviso(pendiente); }

@@ -23,7 +23,6 @@
   <input name="repetir" type="password" placeholder="Repite la nueva" autocomplete="new-password" minlength="12" required>
   <button class="principal">Guardar contraseña</button>
 </form>
-<button id="salir" hidden>Cerrar sesión</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
@@ -64,7 +63,6 @@ $("cambiar").onsubmit = async e => {
   decir("Contraseña cambiada. Se cerraron las otras sesiones.");
 };
 
-$("salir").onclick = () => db.auth.signOut();
 
 db.auth.onAuthStateChange((evento, sesion) => {
   correo = sesion?.user.email ?? "";
@@ -75,7 +73,7 @@ db.auth.onAuthStateChange((evento, sesion) => {
     decir("Escribe tu nueva contraseña.");
   }
   $("entrar").hidden = !!sesion;
-  $("cambiar").hidden = $("salir").hidden = !sesion;
+  $("cambiar").hidden = !sesion;
 });
 </script>
 </body>

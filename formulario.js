@@ -3,7 +3,7 @@
   const f = document.querySelector("form");
   const tabla = f.dataset.tabla, nombre = f.dataset.nombre;
   const id = Number(new URLSearchParams(location.search).get("id"));
-  if (!(await sesion).autorizado) return $("estado").textContent = "Necesitas iniciar sesión con una cuenta autorizada.";
+  if (!(await sesion).puede?.(tabla + (id ? ":editar" : ":agregar"))) return $("estado").textContent = "Tu cuenta no tiene permiso para esta acción.";
   const { data: cartas, error } = await db.from("cartas").select("id, nombre, edicion").order("nombre");
   if (error) return aviso("No se pudieron cargar las cartas.");
   const buscadores = {};

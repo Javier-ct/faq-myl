@@ -38,7 +38,6 @@ function filtros() {
 }
 function acciones(pagina, tabla, id, pregunta) {
   const caja = crear("div", "", "acciones");
-  if (!yo.autorizado) return caja;
   const borrar = crear("button", "Eliminar");
   borrar.onclick = async () => {
     if (!confirm(pregunta)) return;
@@ -49,7 +48,8 @@ function acciones(pagina, tabla, id, pregunta) {
     if (tabla !== "cartas") await ver(abierta);
     aviso("✔ Eliminado correctamente.");
   };
-  caja.append(enlace("Editar", pagina + "?id=" + id), borrar);
+  if (yo.puede?.(tabla + ":editar")) caja.append(enlace("Editar", pagina + "?id=" + id));
+  if (yo.puede?.(tabla + ":eliminar")) caja.append(borrar);
   return caja;
 }
 const fecha = f => f ? f.split("-").reverse().join("/") : "";

@@ -34,21 +34,34 @@ async function pedir(body) {
   $("estado").textContent = "";
   $("panel").hidden = false;
   $("lista").replaceChildren(...data.usuarios.map(u => {
-    const fila = document.createElement("p");
-    fila.append(u.email + " (" + (u.superusuario ? "superusuario" : u.autorizado ? "autorizado" : "sin permiso") + ") ");
-    if (!u.superusuario) {
-      const b = document.createElement("button");
-      b.textContent = u.autorizado ? "Quitar permiso" : "Dar permiso";
-      b.onclick = () => pedir({ accion: u.autorizado ? "quitar" : "dar", id: u.id });
-      fila.append(b);
-      const x = document.createElement("button");
-      x.textContent = "Eliminar usuario";
-      x.onclick = async () => {
-        if (confirm("¿Eliminar a " + u.email + "? No se puede deshacer.") && await pedir({ accion: "eliminar", id: u.id })) aviso("Usuario eliminado.");
-      };
-      fila.append(x);
+    const caja = crear("fieldset");
+    caja.append(crear("legend", u.email + (u.superusuario ? " (superusuario: tiene todo)" : "")));
+    if (u.superusuario) return caja;
+    for (const [tabla, rotulo] of [["cartas", "Cartas"], ["interacciones", "Interacciones"], ["notas", "Notas"]]) {
+      const linea = crear("p", "");
+      linea.append(crear("strong", rotulo + ": "));
+      for (const accion of ["agregar", "editar", "eliminar"]) {
+        const marca = crear("input");
+        marca.type = "checkbox";
+        marca.value = tabla + ":" + accion;
+        marca.checked = u.permisos.includes(marca.value);
+        const etiqueta = crear("label");
+        etiqueta.append(marca, " " + accion + "  ");
+        linea.append(etiqueta);
+      }
+      caja.append(linea);
     }
-    return fila;
+    const guardar = crear("button", "Guardar permisos");
+    guardar.onclick = async () => {
+      const permisos = [...caja.querySelectorAll("input:checked")].map(m => m.value);
+      if (await pedir({ accion: "permisos", id: u.id, permisos })) aviso("✔ Permisos guardados.");
+    };
+    const borrar = crear("button", "Eliminar usuario");
+    borrar.onclick = async () => {
+      if (confirm("¿Eliminar a " + u.email + "? No se puede deshacer.") && await pedir({ accion: "eliminar", id: u.id })) aviso("Usuario eliminado.");
+    };
+    caja.append(guardar, " ", borrar);
+    return caja;
   }));
   return true;
 }
