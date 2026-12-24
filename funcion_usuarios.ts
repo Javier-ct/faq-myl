@@ -28,6 +28,10 @@ Deno.serve(async (req) => {
     ({ error } = await admin.from("autorizados").upsert({ user_id: id }));
   } else if (accion === "quitar") {
     ({ error } = await admin.from("autorizados").delete().eq("user_id", id).eq("superusuario", false));
+  } else if (accion === "eliminar") {
+    const destino = await admin.from("autorizados").select("superusuario").eq("user_id", id).maybeSingle();
+    if (destino.error || id === user.id || destino.data?.superusuario) return responder({ error: "No se puede eliminar" }, 400);
+    ({ error } = await admin.auth.admin.deleteUser(id));
   }
   if (error) return responder({ error: error.message }, 400);
 

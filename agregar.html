@@ -3,62 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup FAQ Mitos y Leyendas</title>
+<title>Agregar carta</title>
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><h1>Agregar carta</h1><a href="index.html">Volver al inicio</a> | <a href="interaccion.html">Agregar interacción</a></header>
-<p id="estado" role="status"></p>
-<form hidden id="fCarta">
-  <h2>Agregar carta</h2>
-  <input name="nombre" placeholder="Nombre" required>
-  <select name="tipo"><option>Aliado</option><option>Talismán</option><option>Arma</option><option>Tótem</option><option>Oro</option></select>
-  <input name="edicion" placeholder="Edición">
-  <textarea name="habilidad" rows="3" placeholder="Habilidad"></textarea>
-  <label>Imagen<input id="foto" type="file" accept="image/*"></label>
-  <button class="principal">Guardar</button>
+<header><h1>Agregar carta</h1></header>
+<p id="estado"></p>
+<form data-tabla="cartas" data-nombre="carta" hidden>
+<input name="nombre" placeholder="Nombre" required>
+<select name="tipo"><option>Aliado</option><option>Talismán</option><option>Arma</option><option>Tótem</option><option>Oro</option></select>
+<select name="edicion" required><option value="">Elige la edición</option><option>Espada Sagrada</option><option>Helénica</option><option>Hijos de Daana</option><option>Dominios de Ra</option><option>Drácula e Inferno</option></select>
+<textarea name="habilidad" rows="4" placeholder="Habilidad"></textarea>
+<label>Imagen (máx. 2 MB)<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button class="principal">Guardar</button>
 </form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script>
-const $ = id => document.getElementById(id);
-const decir = t => { $("estado").textContent = t; scrollTo(0, 0); };
-const f = document.querySelector("form");
-// La base vuelve a comprobar el permiso al guardar
-async function autorizado() {
-  const { data: { session } } = await db.auth.getSession();
-  if (session) {
-    const { data } = await db.from("autorizados").select("user_id").eq("user_id", session.user.id);
-    if (data?.length) return true;
-  }
-  $("estado").innerHTML = 'Necesitas una cuenta autorizada. <a href="cuenta.html">Iniciar sesión</a>';
-  return false;
-}
-autorizado().then(ok => f.hidden = !ok);
-f.onsubmit = async e => {
-  e.preventDefault();
-  const boton = e.submitter;
-  const carta = Object.fromEntries(new FormData(f));
-  const archivo = $("foto").files[0];
-  boton.disabled = true;
-  try {
-    if (archivo) {
-      const ruta = crypto.randomUUID() + "." + archivo.type.split("/")[1];
-      const { error } = await db.storage.from("cartas").upload(ruta, archivo);
-      if (error) throw error;
-      carta.imagen = db.storage.from("cartas").getPublicUrl(ruta).data.publicUrl;
-    }
-    const { error } = await db.from("cartas").insert(carta);
-    if (error) throw error;
-    f.reset();
-    decir("Carta guardada.");
-  } catch (error) {
-    decir("No se guardó: " + error.message);
-  } finally {
-    boton.disabled = false;
-  }
-};
-</script>
+<script src="app.js"></script>
+<script src="formulario.js"></script>
 </body>
 </html>

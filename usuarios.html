@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><h1>Usuarios</h1><a href="index.html">Volver al inicio</a> | <a href="cuenta.html">Mi cuenta</a></header>
+<header><h1>Usuarios</h1></header>
 <p id="estado" role="status">Cargando…</p>
 <div id="panel" hidden>
   <form id="crear">
@@ -22,8 +22,8 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="app.js"></script>
 <script>
-const $ = id => document.getElementById(id);
 
 async function pedir(body) {
   const { data, error } = await db.functions.invoke("usuarios", { body });
@@ -41,6 +41,12 @@ async function pedir(body) {
       b.textContent = u.autorizado ? "Quitar permiso" : "Dar permiso";
       b.onclick = () => pedir({ accion: u.autorizado ? "quitar" : "dar", id: u.id });
       fila.append(b);
+      const x = document.createElement("button");
+      x.textContent = "Eliminar usuario";
+      x.onclick = async () => {
+        if (confirm("¿Eliminar a " + u.email + "? No se puede deshacer.") && await pedir({ accion: "eliminar", id: u.id })) aviso("Usuario eliminado.");
+      };
+      fila.append(x);
     }
     return fila;
   }));

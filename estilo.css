@@ -30,3 +30,15 @@ p{white-space:pre-wrap}[hidden]{display:none!important}
 .ficha div{flex:1;min-width:0;overflow-wrap:anywhere}.ficha h2{text-align:left;margin:0}
 #habilidad{font-size:1.2rem;border-top:2px solid var(--borde);padding-top:.6rem}
 #estado{position:sticky;top:0;text-align:center;font-weight:700;color:var(--rojo)}
+#barra{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.4rem}
+.boton{display:inline-block;padding:.45rem .9rem;border:2px solid var(--borde);border-radius:20px;background:#fdf6e0;color:var(--rojo);font-weight:700;text-decoration:none}
+.boton:hover{background:#efdcaa}
+.fans{background:var(--hoja);border:3px double var(--borde);padding:.8rem 1rem;text-align:center}
+.filtros{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.6rem 0}
+.filtros [aria-pressed=true]{background:var(--rojo);color:#fdf6e0}
+dialog#ficha{width:min(44rem,94vw);max-height:90vh;overflow:auto;box-sizing:border-box;margin:auto}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#2f6b2a;color:#fff;padding:.7rem 1.2rem;border-radius:8px;z-index:9}
+dialog #toast{position:static;transform:none}
+.opciones button{display:block;width:100%;text-align:left;margin:0}
+.acciones{display:flex;gap:.5rem;flex-wrap:wrap}
+@media(max-width:36rem){.ficha{flex-direction:column;align-items:center}.ficha #imagenFicha{width:75%}.ficha div{width:100%}.par{flex-wrap:wrap}}

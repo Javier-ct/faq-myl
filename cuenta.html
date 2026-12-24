@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><h1>Mi cuenta</h1><a href="index.html">Volver al inicio</a> | <a href="usuarios.html">Usuarios</a></header>
+<header><h1>Mi cuenta</h1></header>
 <p id="estado" role="status"></p>
 <form id="entrar">
   <input name="email" type="email" placeholder="Correo" autocomplete="username" required>
@@ -26,8 +26,8 @@
 <button id="salir" hidden>Cerrar sesión</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="app.js"></script>
 <script>
-const $ = id => document.getElementById(id);
 const decir = t => $("estado").textContent = t;
 let correo = "", recuperando = false;
 
@@ -35,8 +35,7 @@ $("entrar").onsubmit = async e => {
   e.preventDefault();
   const { error } = await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
   if (error) return decir("No se pudo entrar. Revisa el correo y la contraseña.");
-  e.target.reset();
-  decir("");
+  location.href = "index.html";
 };
 
 $("olvide").onclick = async () => {
