@@ -42,3 +42,10 @@ dialog #toast{position:static;transform:none}
 .opciones button{display:block;width:100%;text-align:left;margin:0}
 .acciones{display:flex;gap:.5rem;flex-wrap:wrap}
 @media(max-width:36rem){.ficha{flex-direction:column;align-items:center}.ficha #imagenFicha{width:75%}.ficha div{width:100%}.par{flex-wrap:wrap}}
+/* Un mismo estilo para todos los botones (las cartas no) */
+button:not(.carta),.boton{font:700 1rem 'Alegreya Sans',sans-serif;display:inline-block;padding:.45rem .9rem;margin:.25rem 0;border:2px solid var(--borde);border-radius:20px;background:#fdf6e0;color:var(--rojo);text-decoration:none;cursor:pointer}
+button:not(.carta):hover,.boton:hover{background:#efdcaa}
+button.principal,.filtros button[aria-pressed=true]{background:var(--rojo)!important;color:#fdf6e0!important}
+button:disabled{opacity:.45;cursor:default}
+.filtros{align-items:center}
+.opciones button{display:block;width:100%}

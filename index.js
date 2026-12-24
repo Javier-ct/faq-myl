@@ -1,10 +1,18 @@
-let cartas = [], edicion = null, abierta = null, yo = {};
+let cartas = [], edicion = "", pagina = 1, abierta = null, yo = {};
 function buscar() {
   const q = limpiar($("buscar").value.trim());
-  // Sin busqueda ni filtro no se muestra ninguna carta
-  const lista = !q && edicion === null ? [] : cartas
-    .filter(c => limpiar(c.nombre).includes(q) && (!edicion || c.edicion === edicion)).slice(0, q ? 30 : 10);
-  $("titulo").textContent = q ? "Resultados" : edicion === null ? "" : "Últimas 10: " + (edicion || "todas las ediciones");
+  const halladas = cartas.filter(c => limpiar(c.nombre).includes(q) && (!edicion || c.edicion === edicion));
+  const total = Math.max(1, Math.ceil(halladas.length / 20));
+  pagina = Math.min(pagina, total);
+  const lista = halladas.slice((pagina - 1) * 20, pagina * 20);
+  $("titulo").textContent = q ? "Resultados" : edicion || "Todas las cartas";
+  const paso = (texto, n) => {
+    const boton = crear("button", texto);
+    boton.disabled = n < 1 || n > total;
+    boton.onclick = () => { pagina = n; buscar(); $("titulo").scrollIntoView(); };
+    return boton;
+  };
+  $("paginas").replaceChildren(...(total > 1 ? [paso("← Anterior", pagina - 1), crear("span", "Página " + pagina + " de " + total), paso("Siguiente →", pagina + 1)] : []));
   $("resultados").replaceChildren(...lista.map(c => {
     const b = crear("button", "", "carta");
     if (c.imagen) {
@@ -16,7 +24,7 @@ function buscar() {
     b.onclick = () => ver(c);
     return b;
   }));
-  if (q && !lista.length) $("resultados").textContent = "No encontramos esa carta.";
+  if (!lista.length) $("resultados").textContent = "No hay cartas para mostrar.";
 }
 function filtros() {
   const total = {"Espada Sagrada": 0, "Helénica": 0, "Hijos de Daana": 0, "Dominios de Ra": 0, "Drácula e Inferno": 0};
@@ -24,7 +32,7 @@ function filtros() {
   $("ediciones").replaceChildren(...[["", cartas.length], ...Object.entries(total)].map(([nombre, n]) => {
     const b = crear("button", (nombre || "Todas") + " (" + n + ")");
     b.setAttribute("aria-pressed", edicion === nombre);
-    b.onclick = () => { edicion = edicion === nombre ? null : nombre; filtros(); buscar(); };
+    b.onclick = () => { edicion = nombre; pagina = 1; filtros(); buscar(); };
     return b;
   }));
 }
@@ -78,8 +86,9 @@ async function ver(c) {
     return d;
   }));
   $("notas").replaceChildren(...n.data.map(x => {
-    const d = crear("div", "", "fallo");
-    d.append(crear("p", x.texto), crear("small", [fecha(x.fecha), x.fuente].filter(Boolean).join(" · ")),
+    const d = crear("details", "", "fallo");
+    const resumen = x.texto.length > 60 ? x.texto.slice(0, 60) + "…" : x.texto;
+    d.append(crear("summary", "Nota: " + resumen), crear("p", x.texto), crear("small", [fecha(x.fecha), x.fuente].filter(Boolean).join(" · ")),
       acciones("nota.html", "notas", x.id, "¿Eliminar esta nota?"));
     return d;
   }));
@@ -93,7 +102,7 @@ async function cargar() {
   filtros();
   buscar();
 }
-$("buscar").oninput = buscar;
+$("buscar").oninput = () => { pagina = 1; buscar(); };
 $("cerrar").onclick = () => $("ficha").close();
 $("ficha").onclick = e => { if (e.target === $("ficha")) $("ficha").close(); };
 sesion.then(s => { yo = s; cargar(); });
