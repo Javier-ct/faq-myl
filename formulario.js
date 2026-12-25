@@ -8,9 +8,11 @@
   if (error) return aviso("No se pudieron cargar las cartas.");
   const buscadores = {};
   f.querySelectorAll("[data-campo]").forEach(c => buscadores[c.dataset.campo] = buscador(c, cartas, c.dataset.rotulo));
+  let anterior = {};
   if (id) {
     const { data } = await db.from(tabla).select().eq("id", id).single();
     if (!data) return $("estado").textContent = "No se encontró lo que quieres editar.";
+    anterior = data;
     for (const [campo, valor] of Object.entries(data)) {
       if (buscadores[campo]) buscadores[campo].poner(valor);
       else if (f.elements[campo]) f.elements[campo].value = valor ?? "";
@@ -29,14 +31,13 @@
     try {
       const archivo = $("foto")?.files[0];
       if (archivo) {
-        const ruta = crypto.randomUUID() + "." + archivo.type.split("/")[1];
-        const subida = await db.storage.from("cartas").upload(ruta, archivo);
-        if (subida.error) throw subida.error;
-        datos.imagen = db.storage.from("cartas").getPublicUrl(ruta).data.publicUrl;
+        datos.imagen = await subirImagen(archivo, 720);
+        datos.miniatura = await subirImagen(archivo, 280);
       }
       const r = await (id ? db.from(tabla).update(datos).eq("id", id) : db.from(tabla).insert(datos)).select("id");
       if (r.error) throw r.error;
       if (!r.data.length) throw new Error("No tienes permiso.");
+      if (datos.imagen) await borrarImagenes(anterior.imagen, anterior.miniatura);
       const listo = "✔ Se guardó la " + nombre + " correctamente.";
       if (id) { sessionStorage.setItem("aviso", listo); location.href = "index.html"; return; }
       f.reset();

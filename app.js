@@ -70,3 +70,25 @@ function buscador(caja, cartas, rotulo) {
   caja.replaceChildren(texto, oculto, opciones);
   return { poner: id => { const c = cartas.find(x => x.id === id); if (c) elegir(c); }, limpiar: () => { texto.value = oculto.value = ""; } };
 }
+// Reduce y comprime una imagen antes de subirla (WebP, o JPEG si el navegador no puede)
+async function comprimir(archivo, ancho) {
+  const mapa = await createImageBitmap(archivo);
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.min(ancho, mapa.width);
+  lienzo.height = Math.round(mapa.height * lienzo.width / mapa.width);
+  lienzo.getContext("2d").drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
+  const a = tipo => new Promise(ok => lienzo.toBlob(ok, tipo, 0.8));
+  const webp = await a("image/webp");
+  return webp.type === "image/webp" ? webp : a("image/jpeg");
+}
+async function subirImagen(archivo, ancho) {
+  const blob = await comprimir(archivo, ancho);
+  const ruta = crypto.randomUUID() + "." + blob.type.split("/")[1];
+  const { error } = await db.storage.from("cartas").upload(ruta, blob, { cacheControl: "31536000", contentType: blob.type });
+  if (error) throw error;
+  return db.storage.from("cartas").getPublicUrl(ruta).data.publicUrl;
+}
+async function borrarImagenes(...urls) {
+  const rutas = urls.filter(Boolean).map(u => u.split("/cartas/").pop());
+  if (rutas.length) await db.storage.from("cartas").remove(rutas);
+}

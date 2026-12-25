@@ -17,7 +17,8 @@ function buscar() {
     const b = crear("button", "", "carta");
     if (c.imagen) {
       const img = crear("img");
-      img.src = c.imagen;
+      img.loading = "lazy";
+      img.src = c.miniatura || c.imagen;
       img.alt = c.nombre;
       b.append(img);
     } else b.append(crear("b", c.nombre), crear("span", c.tipo));
@@ -36,14 +37,17 @@ function filtros() {
     return b;
   }));
 }
-function acciones(pagina, tabla, id, pregunta) {
+function acciones(pagina, tabla, id, pregunta, imagenes = []) {
   const caja = crear("div", "", "acciones");
   const borrar = crear("button", "Eliminar");
   borrar.onclick = async () => {
     if (!confirm(pregunta)) return;
     const { data, error } = await db.from(tabla).delete().eq("id", id).select("id");
     if (error || !data.length) return aviso("No se pudo eliminar.");
-    if (tabla === "cartas") $("ficha").close();
+    if (tabla === "cartas") {
+      $("ficha").close();
+      await borrarImagenes(...imagenes);
+    }
     await cargar();
     if (tabla !== "cartas") await ver(abierta);
     aviso("✔ Eliminado correctamente.");
@@ -61,7 +65,7 @@ async function ver(c) {
   $("nombre").textContent = c.nombre;
   $("datos").textContent = c.tipo + " " + c.edicion;
   $("habilidad").textContent = c.habilidad;
-  $("editarCarta").replaceChildren(acciones("agregar.html", "cartas", c.id, "¿Eliminar la carta y todas sus interacciones y notas?"));
+  $("editarCarta").replaceChildren(acciones("agregar.html", "cartas", c.id, "¿Eliminar la carta y todas sus interacciones y notas?", [c.imagen, c.miniatura]));
   $("interacciones").textContent = $("notas").textContent = "Cargando…";
   if (!$("ficha").open) $("ficha").showModal();
   const [i, n] = await Promise.all([
