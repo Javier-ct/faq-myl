@@ -30,7 +30,7 @@ const sesion = (async () => {
 sesion.then(s => {
   const barra = crear("nav");
   barra.id = "barra";
-  barra.append(enlace("Inicio", "index.html"));
+  barra.append(enlace("Inicio", "index.html"), enlace("Documentos", "documentos.html"));
   for (const [tabla, texto, href] of [["cartas", "+ Carta", "agregar.html"], ["interacciones", "+ Interacción", "interaccion.html"], ["notas", "+ Nota", "nota.html"]])
     if (s.puede?.(tabla + ":agregar")) barra.append(enlace(texto, href));
   if (s.superusuario) barra.append(enlace("Usuarios", "usuarios.html"));

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentos - Consultor no Oficial MYL</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Documentos</h1></header>
+<div id="lista" class="filtros"></div>
+<div id="visor" hidden>
+  <p class="acciones"><a id="nueva" class="boton" target="_blank" rel="noopener">Abrir en otra pestaña</a></p>
+  <iframe id="marco" style="width:100%;height:80vh;border:3px double var(--borde);background:#fff"></iframe>
+  <p>Si en tu celular no se ve el documento, usa "Abrir en otra pestaña".</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="documentos.js"></script>
+<script src="visor.js"></script>
+</body>
+</html>
